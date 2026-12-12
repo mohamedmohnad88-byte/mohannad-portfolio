@@ -1,204 +1,252 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mohannad Mohamed — Creative Developer</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>محمد مهنّد — مطوّر إبداعي | Mohannad Mohamed — Creative Developer</title>
+  <meta name="description" content="بورتفوليو محمد مهنّد — مطوّر إبداعي من مصر: تجارب ويب تفاعلية، Three.js، موشن جرافيكس، ومواقع ثنائية اللغة. | Cinematic creative developer portfolio: interactive web experiences, Three.js, motion design and bilingual websites." />
+  <meta name="author" content="Mohannad Mohamed" />
+  <meta property="og:title" content="Mohannad Mohamed — Creative Developer" />
+  <meta property="og:description" content="Cinematic creative developer portfolio: 3D experiences, motion design and bilingual web projects." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#050505" />
+  <meta name="color-scheme" content="dark" />
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <!-- Fonts: English display Space Grotesk · body Inter · Arabic display Zain + body Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&family=Zain&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
 
-    <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css" />
 
-    <!-- GSAP & Lenis for smooth scroll and animations -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+  <!-- Three.js ES module via importmap (CDN) — gracefully falls back under file:// -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
 
-    <!-- Three.js for 3D Hero -->
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
+  <!-- Animation system: GSAP + ScrollTrigger + Lenis -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.0.19/dist/lenis.min.js"></script>
 </head>
 <body>
-    <!-- Grain Overlay -->
-    <div class="grain"></div>
 
-    <!-- Custom Cursor -->
-    <div class="cursor"></div>
-    <div class="cursor-follower"></div>
+  <!-- Preloader -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <span class="preloader-mark">VOID<span class="preloader-accent">.</span></span>
+    <div class="preloader-bar"><div class="preloader-fill" id="preloaderFill"></div></div>
+  </div>
 
-    <nav>
-        <div class="nav-inner">
-            <a href="#" class="logo">M.M</a>
-            <div class="nav-links">
-                <a href="#about">About</a>
-                <a href="#work">Work</a>
-                <a href="#contact">Contact</a>
-            </div>
-        </div>
+  <!-- Film grain -->
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Scroll progress -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+  <!-- Custom cursor (desktop) -->
+  <div class="cursor" id="cursorDot" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true"></div>
+
+  <!-- ================= NAVIGATION ================= -->
+  <header class="nav" id="nav">
+    <a href="#hero" class="nav-logo" id="navLogo" data-i18n="nav.logo">MOHANNAD</a>
+    <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+      <a href="#about"  class="nav-link" data-i18n="nav.about">عني</a>
+      <a href="#work"   class="nav-link" data-i18n="nav.work">أعمالي</a>
+      <a href="#motion" class="nav-link" data-i18n="nav.motion">مختبر الحركة</a>
+      <a href="#services" class="nav-link" data-i18n="nav.services">خدماتي</a>
+      <a href="#contact" class="nav-link" data-i18n="nav.contact">تواصل</a>
     </nav>
+    <div class="nav-actions">
+      <button class="lang-switch" id="langSwitch" aria-label="Switch language" data-lang-button>EN</button>
+      <button class="nav-burger" id="navBurger" aria-label="Open menu" aria-expanded="false">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
 
-    <section class="hero" id="home">
-        <div id="three-canvas-container"></div>
-        <div class="hero-content">
-            <h1 class="split-text">Mohannad<br>Mohamed</h1>
-            <p class="hero-subline">Creative Developer & Builder <span class="accent-dot"></span> Based in Egypt</p>
+  <!-- Mobile menu -->
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <nav class="mobile-menu-links" id="mobileMenuLinks" aria-label="Mobile navigation"></nav>
+    <button class="lang-switch mobile-lang" id="langSwitchMobile" aria-label="Switch language" data-lang-button></button>
+  </div>
+
+  <main>
+
+    <!-- ================= HERO ================= -->
+    <section class="hero" id="hero">
+      <div class="hero-canvas-wrap">
+        <canvas id="heroCanvas" aria-hidden="true"></canvas>
+        <div class="hero-fallback" id="heroFallback" hidden>
+          <div class="hero-fallback-grid"></div>
         </div>
-        <div class="scroll-indicator">
-            <div class="mouse"></div>
-            <span>Scroll</span>
-        </div>
+        <div class="hero-vignette" aria-hidden="true"></div>
+      </div>
+
+      <div class="hero-content">
+        <p class="hero-tagline" id="heroTagline" data-reveal></p>
+        <h1 class="hero-name" id="heroName">
+          <span class="hero-name-line"><span class="hero-name-inner" id="heroName1"></span></span>
+          <span class="hero-name-line"><span class="hero-name-inner" id="heroName2"></span></span>
+        </h1>
+        <p class="hero-sub" id="heroSub" data-reveal></p>
+        <div class="hero-meta" id="heroMeta" data-reveal></div>
+        <button class="hero-scroll" id="heroScroll" data-reveal>
+          <span class="hero-scroll-line" aria-hidden="true"></span>
+          <span id="heroScrollLabel"></span>
+        </button>
+      </div>
     </section>
 
-    <section class="about" id="about">
-        <div class="container">
-            <div class="about-grid">
-                <div class="about-text">
-                    <span class="section-label">/ 01 About</span>
-                    <h2 class="reveal-text">Building the digital <span class="accent">void</span>.</h2>
-                    <p class="fade-up">Currently a final-year science student in Egypt (Class of 2027), bridging the gap between code and art. I specialize in building web projects, small tools, and experimental experiences using AI coding workflows, JavaScript, Python, and Three.js.</p>
-                    <p class="fade-up">Deeply fascinated by cybersecurity, ASCII aesthetics, and the raw logic of game development. I also craft short-form narratives through video editing.</p>
-                </div>
-            </div>
+    <!-- ================= 01 ABOUT ================= -->
+    <section class="section about" id="about">
+      <div class="section-label" id="aboutLabel"></div>
+      <div class="about-grid">
+        <div class="about-main">
+          <h2 class="section-headline" id="aboutHeadline" data-reveal-lines></h2>
+          <p class="about-p" id="aboutP1" data-reveal></p>
+          <p class="about-p" id="aboutP2" data-reveal></p>
         </div>
+        <aside class="about-side">
+          <h3 class="about-interests-label" id="interestsLabel"></h3>
+          <ul class="interests" id="interestsList"></ul>
+        </aside>
+      </div>
     </section>
 
-    <section class="work" id="work">
-        <div class="container">
-            <span class="section-label">/ 02 Selected Work</span>
-            <div class="project-list">
-                <article class="project-card fade-up">
-                    <div class="project-info">
-                        <span class="project-num">01</span>
-                        <h3 class="project-title">VOIDFALL</h3>
-                        <p class="project-desc">Browser multiplayer FPS prototype. Authoritative Node.js + Socket.IO server with a Three.js client.</p>
-                        <div class="project-meta">
-                            <span>Three.js</span>
-                            <span>Node.js</span>
-                            <span>Socket.IO</span>
-                        </div>
-                    </div>
-                    <a href="https://github.com/mohamedmohnad88-byte/VOIDFALL" class="project-link" target="_blank">View Project <span class="arrow">→</span></a>
-                </article>
-
-                <article class="project-card fade-up">
-                    <div class="project-info">
-                        <span class="project-num">02</span>
-                        <h3 class="project-title">DR_M LE PARFUM</h3>
-                        <p class="project-desc">Cinematic product landing page designed for premium olfactory experiences.</p>
-                        <div class="project-meta">
-                            <span>WebGL</span>
-                            <span>Frontend</span>
-                            <span>UI/UX</span>
-                        </div>
-                    </div>
-                    <a href="https://mohamedmohnad88-byte.github.io/dr-m-le-parfum/" class="project-link" target="_blank">View Project <span class="arrow">→</span></a>
-                </article>
-
-                <article class="project-card fade-up">
-                    <div class="project-info">
-                        <span class="project-num">03</span>
-                        <h3 class="project-title">THE VOID</h3>
-                        <p class="project-desc">Arabic-first web archive project. Focused on RTL typography and seamless language toggling. [In Progress]</p>
-                        <div class="project-meta">
-                            <span>RTL</span>
-                            <span>Archival</span>
-                            <span>Arabic</span>
-                        </div>
-                    </div>
-                    <a href="#" class="project-link">In Progress <span class="arrow">→</span></a>
-                </article>
-
-                <article class="project-card fade-up">
-                    <div class="project-info">
-                        <span class="project-num">04</span>
-                        <h3 class="project-title">Alpha House</h3>
-                        <p class="project-desc">[One line about it]</p>
-                        <div class="project-meta">
-                            <span>TBD</span>
-                        </div>
-                    </div>
-                    <a href="#" class="project-link">Details Pending <span class="arrow">→</span></a>
-                </article>
-            </div>
-        </div>
+    <!-- ================= 02 SELECTED WORK ================= -->
+    <section class="section work" id="work">
+      <div class="section-label" id="workLabel"></div>
+      <p class="section-subtitle" id="workSubtitle" data-reveal></p>
+      <div class="projects" id="projectsList"></div>
     </section>
 
-    <section class="skills">
-        <div class="container">
-            <span class="section-label">/ 03 Expertise</span>
-            <div class="skills-grid">
-                <div class="skill-item">
-                    <h4>Core</h4>
-                    <ul>
-                        <li>HTML5 / CSS3</li>
-                        <li>JavaScript (ES6+)</li>
-                        <li>Python</li>
-                    </ul>
-                </div>
-                <div class="skill-item">
-                    <h4>Creative</h4>
-                    <ul>
-                        <li>Three.js / WebGL</li>
-                        <li>GSAP / Motion</li>
-                        <li>CapCut / Video</li>
-                    </ul>
-                </div>
-                <div class="skill-item">
-                    <h4>Building</h4>
-                    <ul>
-                        <li>AI Coding Tools</li>
-                        <li>Node.js</li>
-                        <li>Cybersecurity Basics</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
+    <!-- ================= 03 EXPERTISE ================= -->
+    <section class="section skills" id="skills">
+      <div class="section-label" id="skillsLabel"></div>
+      <p class="section-subtitle" id="skillsSubtitle" data-reveal></p>
+      <div class="skills-grid" id="skillsGrid"></div>
     </section>
 
-    <section class="contact" id="contact">
-        <div class="container">
-            <div class="contact-header">
-                <span class="section-label">/ 04 Contact</span>
-                <h2 class="huge-text">Let's build<br>something <span class="accent">real</span>.</h2>
-            </div>
-
-            <div class="contact-grid">
-                <div class="contact-links">
-                    <a href="https://t.me/ump_h" class="contact-item" target="_blank">
-                        <span>Telegram</span>
-                        <span class="handle">@ump_h</span>
-                    </a>
-                    <a href="https://tiktok.com/@ump_l" class="contact-item" target="_blank">
-                        <span>TikTok</span>
-                        <span class="handle">@ump_l</span>
-                    </a>
-                    <a href="#" class="contact-item" target="_blank">
-                        <span>WhatsApp</span>
-                        <span class="handle">hk.1</span>
-                    </a>
-                    <a href="https://github.com/mohamedmohnad88-byte" class="contact-item" target="_blank">
-                        <span>GitHub</span>
-                        <span class="handle">mohamedmohnad88-byte</span>
-                    </a>
-                </div>
-
-                <div class="footer-bottom">
-                    <p>© 2027 Mohannad Mohamed. Coded with Intent.</p>
-                    <p>Science Stream / Graduation Year: 2027</p>
-                </div>
-            </div>
-        </div>
+    <!-- ================= 04 PHILOSOPHY ================= -->
+    <section class="section philosophy" id="philosophy">
+      <div class="section-label" id="philosophyLabel"></div>
+      <div class="philosophy-body">
+        <h2 class="section-headline" id="philosophyHeadline" data-reveal-lines></h2>
+        <p class="philosophy-text" id="philosophyText" data-reveal></p>
+      </div>
     </section>
 
-    <script type="module" src="main.js"></script>
+    <!-- ================= 05 MOTION LAB ================= -->
+    <section class="section motion" id="motion">
+      <div class="section-label" id="motionLabel"></div>
+      <div class="motion-head">
+        <p class="section-subtitle" id="motionSubtitle" data-reveal></p>
+        <p class="motion-intro" id="motionIntro" data-reveal></p>
+      </div>
+
+      <div class="motion-demo-feature">
+        <div class="motion-demo-canvas-wrap">
+          <canvas id="motionDemoCanvas" aria-hidden="true"></canvas>
+          <div class="motion-demo-tag" id="motionDemoTag"></div>
+        </div>
+        <div class="motion-demo-info">
+          <span class="motion-demo-index" id="motionDemoIndex"></span>
+          <h3 class="motion-demo-title" id="motionDemoTitle"></h3>
+          <p class="motion-demo-desc" id="motionDemoDesc"></p>
+          <div class="motion-demo-nav">
+            <button class="motion-demo-prev" id="motionDemoPrev" aria-label="Previous experiment">←</button>
+            <div class="motion-demo-dots" id="motionDemoDots"></div>
+            <button class="motion-demo-next" id="motionDemoNext" aria-label="Next experiment">→</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="motion-categories" id="motionCategories"></div>
+
+      <div class="video-slots" id="videoSlots">
+        <p class="video-slots-note" id="videoSlotsNote"></p>
+      </div>
+    </section>
+
+    <!-- ================= 06 WEB EXPERIENCES (showcase) ================= -->
+    <section class="section showcase" id="services">
+      <div class="section-label" id="showcaseLabel"></div>
+      <div class="showcase-head">
+        <p class="section-subtitle" id="showcaseSubtitle" data-reveal></p>
+        <p class="showcase-intro" id="showcaseIntro" data-reveal></p>
+      </div>
+      <div class="showcase-layout">
+        <div class="showcase-list" id="showcaseList"></div>
+        <div class="showcase-panel" id="showcasePanel"></div>
+      </div>
+    </section>
+
+    <!-- ================= 07 SERVICES ================= -->
+    <section class="section services" id="servicesGrid">
+      <div class="section-label" id="servicesLabel"></div>
+      <p class="section-subtitle" id="servicesSubtitle" data-reveal></p>
+      <div class="services-grid" id="servicesGridEl"></div>
+    </section>
+
+    <!-- ================= 08 INQUIRY ================= -->
+    <section class="section inquiry" id="inquiry">
+      <div class="inquiry-top">
+        <div class="section-label" id="inquiryLabel"></div>
+        <h2 class="inquiry-headline" id="inquiryHeadline" data-reveal-lines></h2>
+        <p class="inquiry-sub" id="inquirySub" data-reveal></p>
+      </div>
+
+      <div class="inquiry-layout">
+        <form class="inquiry-form" id="inquiryForm" novalidate>
+          <h3 class="inquiry-form-title" id="inquiryFormTitle"></h3>
+          <p class="inquiry-form-sub" id="inquiryFormSub"></p>
+          <div class="field">
+            <label class="field-label" id="inquirySelectLabel" for="inquirySelect"></label>
+            <select class="field-select" id="inquirySelect"></select>
+          </div>
+          <div class="field">
+            <label class="field-label" id="inquiryMsgLabel" for="inquiryMessage"></label>
+            <textarea class="field-area" id="inquiryMessage" rows="4"></textarea>
+          </div>
+          <p class="inquiry-msg-preview" id="inquiryPreview" aria-live="polite"></p>
+          <div class="inquiry-actions">
+            <a class="btn-magnetic btn-primary" id="inquirySend" target="_blank" rel="noopener" href="#">
+              <span id="inquirySendLabel"></span>
+              <span class="btn-arrow" aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <p class="inquiry-note" id="inquiryNote"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= CONTACT ================= -->
+    <section class="section contact" id="contact">
+      <div class="section-label" id="contactLabel"></div>
+      <a class="contact-giant" id="contactGiant" data-reveal>
+        <span class="contact-giant-inner"></span>
+      </a>
+      <div class="contact-grid" id="contactGrid"></div>
+    </section>
+
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="footer" id="footer">
+    <span class="footer-left" id="footerLeft"></span>
+    <span class="footer-right" id="footerRight"></span>
+  </footer>
+
+  <!-- 3D hero (ES module, CDN; auto-falls back under file://) -->
+  <script type="module" src="three-hero.js"></script>
+
+  <!-- Content + behavior (classic scripts, work under file://) -->
+  <script src="data.js"></script>
+  <script src="main.js"></script>
 </body>
 </html>
