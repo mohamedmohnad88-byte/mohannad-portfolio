@@ -1,596 +1,668 @@
 /**
- * MOHANNAD PORTFOLIO 2027
- * Main logic: i18n, GSAP Motion, Motion Lab, UI
+ * MOHANNAD MOHAMED - PORTFOLIO 2027
+ * CORE APPLICATION ENGINE
+ * GSAP + THREE.JS + LENIS + BILINGUAL (AR/EN)
  */
 
 class PortfolioApp {
     constructor() {
-        this.data = window.PORTFOLIO_DATA;
         this.lang = localStorage.getItem('moh_lang') || 'ar';
+        this.data = window.PORTFOLIO_DATA[this.lang];
         this.isRTL = this.lang === 'ar';
-
-        // UI Elements
-        this.nav = document.querySelector('#nav');
-        this.mobileMenu = document.querySelector('#mobileMenu');
-        this.cursor = { dot: document.querySelector('#cursorDot'), ring: document.querySelector('#cursorRing') };
-        this.motionCanvas = document.querySelector('#motionDemoCanvas');
+        this.cursor = { x: 0, y: 0, lx: 0, ly: 0 };
+        this.currentMotionIndex = 0;
+        this.activeShowcaseIndex = 0;
+        this.lenis = null;
+        this.splitLines = [];
 
         this.init();
     }
 
     async init() {
-        // 1. Language Setup
-        this.setLanguage(this.lang, false);
+        // Apply initial language state to DOM
+        this.updateLangAttributes();
 
-        // 2. Smooth Scroll (Lenis)
-        this.initLenis();
+        try {
+            // Render all dynamic content
+            this.renderContent();
 
-        // 3. UI Interactions
-        this.initCursor();
-        this.initMobileNav();
-        this.initProjectPanels();
-        this.initInquiryForm();
+            // Initialize motion and interaction
+            this.initLenis();
+            this.initAnimations();
+            this.initInteraction();
+            this.initMotionLab();
 
-        // 4. Motion & Reveals (GSAP)
-        this.initGSAP();
-
-        // 5. Motion Lab
-        this.initMotionLab();
-
-        // 6. Preloader
-        this.initPreloader();
+            // Start preloader dismissal
+            this.initPreloader();
+        } catch (error) {
+            console.error('Portfolio Init Error:', error);
+            // Emergency dismissal if everything fails - don't keep the user stuck
+            this.dismissPreloader();
+        }
     }
 
-    /* --- I18N LOGIC --- */
-    setLanguage(lang, refresh = true) {
-        this.lang = lang;
-        this.isRTL = lang === 'ar';
-        localStorage.setItem('moh_lang', lang);
+    updateLangAttributes() {
+        const d = this.data;
+        document.documentElement.lang = d.lang;
+        document.documentElement.dir = d.dir;
+        document.body.classList.toggle('ar', this.lang === 'ar');
 
-        document.documentElement.lang = lang;
-        document.documentElement.dir = this.isRTL ? 'rtl' : 'ltr';
-        document.body.classList.toggle('ar', this.isRTL);
+        // Update language buttons
+        const otherLang = this.lang === 'ar' ? 'en' : 'ar';
+        const otherLabel = window.PORTFOLIO_DATA[otherLang].label;
+        document.querySelectorAll('[data-lang-button]').forEach(btn => {
+            btn.textContent = otherLabel;
+        });
+    }
 
-        this.renderContent();
+    toggleLanguage() {
+        this.lang = this.lang === 'ar' ? 'en' : 'ar';
+        localStorage.setItem('moh_lang', this.lang);
 
-        if (refresh) {
-            // Re-run GSAP reveals after content update
-            ScrollTrigger.getAll().forEach(st => st.kill());
-            this.initGSAP();
-            ScrollTrigger.refresh();
-        }
+        // Hard refresh is most robust for a "cinematic" experience with GSAP/Lenis
+        window.location.reload();
     }
 
     renderContent() {
-        const d = this.data[this.lang];
-        if (!d) return;
+        const d = this.data;
 
-        // Nav
-        document.querySelector('#navLogo').textContent = d.nav.logo;
-        const navLinks = document.querySelectorAll('.nav-link-text');
-        navLinks[0].textContent = d.nav.links.about;
-        navLinks[1].textContent = d.nav.links.work;
-        navLinks[2].textContent = d.nav.links.skills;
-        navLinks[3].textContent = d.nav.links.contact;
-        document.querySelector('#langSwitchText').textContent = d.nav.langLabel;
+        // 1. Navigation
+        const navLogo = document.getElementById('navLogo');
+        if (navLogo) navLogo.textContent = d.nav.logo;
 
-        // Mobile Nav
-        const mobLinks = document.querySelectorAll('.mob-link-text');
-        mobLinks[0].textContent = d.nav.links.about;
-        mobLinks[1].textContent = d.nav.links.work;
-        mobLinks[2].textContent = d.nav.links.skills;
-        mobLinks[3].textContent = d.nav.links.contact;
-        document.querySelector('#langSwitchMobileText').textContent = d.nav.langLabel;
+        // Update pre-built nav links
+        const navLinksContainer = document.getElementById('navLinks');
+        if (navLinksContainer) {
+            const links = navLinksContainer.querySelectorAll('.nav-link');
+            // Mapping: about, work, motion, services, contact
+            const keys = ['about', 'work', 'motion', 'services', 'contact'];
+            links.forEach((link, i) => {
+                const key = keys[i];
+                if (key && d.nav[key]) link.textContent = d.nav[key];
+            });
+        }
 
-        // Hero
-        document.querySelector('#heroTagline').textContent = d.hero.tagline;
-        document.querySelector('#heroName1').textContent = d.hero.name1;
-        document.querySelector('#heroName2').textContent = d.hero.name2;
-        document.querySelector('#heroSub').textContent = d.hero.sub;
-        document.querySelector('#heroScroll').textContent = d.hero.scroll;
+        // Mobile Menu Links
+        const mobileMenuLinks = document.getElementById('mobileMenuLinks');
+        if (mobileMenuLinks) {
+            mobileMenuLinks.innerHTML = '';
+            const keys = ['about', 'work', 'motion', 'services', 'contact'];
+            keys.forEach(key => {
+                if (d.nav[key]) {
+                    const a = document.createElement('a');
+                    a.href = `#${key}`;
+                    a.className = 'mobile-link';
+                    a.textContent = d.nav[key];
+                    a.addEventListener('click', () => this.toggleMobileMenu(false));
+                    mobileMenuLinks.appendChild(a);
+                }
+            });
+        }
 
-        const metaGrid = document.querySelector('#heroMeta');
-        metaGrid.innerHTML = d.hero.meta.map(m => `<span>${m}</span>`).join('<span class="meta-sep">/</span>');
+        // 2. Hero
+        this.setText('heroTagline', d.hero.tagline);
+        this.setText('heroName1', d.hero.nameLines[0]);
+        this.setText('heroName2', d.hero.nameLines[1]);
+        this.setText('heroSub', d.hero.sub);
+        this.setText('heroScrollLabel', d.hero.scroll);
 
-        // About
-        document.querySelector('#aboutLabel').textContent = d.about.label;
-        document.querySelector('#aboutHeadline').textContent = d.about.headline;
-        document.querySelector('#aboutP1').textContent = d.about.p1;
-        document.querySelector('#aboutP2').textContent = d.about.p2;
-        const interests = document.querySelector('#interestsList');
-        interests.innerHTML = d.about.interests.map(i => `<li>◈ ${i}</li>`).join('');
+        const heroMeta = document.getElementById('heroMeta');
+        if (heroMeta) {
+            heroMeta.innerHTML = d.hero.meta.map(m => `<span class="hero-meta-item">${m}</span>`).join('<span class="hero-meta-dot"></span>');
+        }
 
-        // Work
-        document.querySelector('#workLabel').textContent = d.work.label;
-        document.querySelector('#workHeadline').textContent = d.work.headline;
-        this.renderProjects(d.projects);
+        // 3. About
+        this.setText('aboutLabel', d.about.label);
+        const aboutHeadline = document.getElementById('aboutHeadline');
+        if (aboutHeadline) aboutHeadline.innerHTML = d.about.headline;
+        this.setText('aboutP1', d.about.p1);
+        this.setText('aboutP2', d.about.p2);
+        this.setText('interestsLabel', d.about.interestsLabel);
 
-        // Skills
-        document.querySelector('#skillsLabel').textContent = d.skills.label;
-        document.querySelector('#skillsHeadline').textContent = d.skills.headline;
-        const skillsGrid = document.querySelector('#skillsGrid');
-        skillsGrid.innerHTML = d.skills.items.map(s => `
-            <div class="skill-card" data-reveal>
-                <div class="skill-name">${s.name}</div>
-                <div class="skill-tags">${s.tags.join(' · ')}</div>
-            </div>
-        `).join('');
+        const interestsList = document.getElementById('interestsList');
+        if (interestsList) {
+            interestsList.innerHTML = d.about.interests.map(i => `<li>${i}</li>`).join('');
+        }
 
-        // Philosophy
-        document.querySelector('#philosophyLabel').textContent = d.philosophy.label;
-        document.querySelector('#philosophyHeadline').textContent = d.philosophy.headline;
-        document.querySelector('#philosophyText').textContent = d.philosophy.text;
+        // 4. Work
+        this.setText('workLabel', d.work.label);
+        this.setText('workSubtitle', d.work.subtitle);
 
-        // Motion Lab
-        document.querySelector('#motionLabel').textContent = d.motion.label;
-        document.querySelector('#motionHeadline').textContent = d.motion.headline;
-        document.querySelector('#motionDemoTag').textContent = d.motion.demoTag;
-        document.querySelector('#motionDemoIndex').textContent = '01';
-        document.querySelector('#motionCategoriesLabel').textContent = d.motion.categoriesLabel;
-        document.querySelector('#videoSlotsNote').textContent = d.motionNote;
-
-        const motionCats = document.querySelector('#motionCategories');
-        motionCats.innerHTML = d.motionCategories.map(c => `<div class="mc-pill">${c}</div>`).join('');
-
-        const videoSlots = document.querySelector('#videoSlots');
-        videoSlots.innerHTML = d.motionItems.map(item => `
-            <div class="video-card" data-reveal>
-                <div class="vc-poster"></div>
-                <div class="vc-overlay">
-                    <div class="vc-title">${item.title}</div>
-                    <div class="vc-play">▶</div>
-                </div>
-            </div>
-        `).join('');
-
-        // Showcase
-        document.querySelector('#showcaseLabel').textContent = d.showcase.label;
-        document.querySelector('#showcaseHeadline').textContent = d.showcase.headline;
-        document.querySelector('#showcaseIntro').textContent = d.showcase.intro;
-        this.renderShowcase(d.showcase.items);
-
-        // Services
-        document.querySelector('#servicesLabel').textContent = d.services.label;
-        const servicesGrid = document.querySelector('#servicesGridEl');
-        servicesGrid.innerHTML = d.services.items.map(s => `
-            <div class="service-card" data-reveal>
-                <div class="sc-icon">${s.icon}</div>
-                <div class="sc-title">${s.title}</div>
-                <div class="sc-desc">${s.desc}</div>
-            </div>
-        `).join('');
-
-        // Inquiry
-        document.querySelector('#inquiryLabel').textContent = d.inquiry.label;
-        document.querySelector('#inquiryHeadline').textContent = d.inquiry.headline;
-        document.querySelector('#inquiryTag').textContent = d.inquiry.tag;
-
-        // Reset and populate select
-        const select = document.querySelector('#inquirySelect');
-        select.innerHTML = `<option value="" disabled selected>${d.inquiry.selectLabel}</option>` +
-            d.inquiry.options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
-
-        document.querySelector('#inquiryMessage').placeholder = d.inquiry.messagePlaceholder;
-        document.querySelector('#inquirySendText').textContent = d.inquiry.sendBtn;
-        document.querySelector('#inquiryNote').textContent = d.inquiry.note;
-
-        // Contact
-        document.querySelector('#contactLabel').textContent = d.contact.label;
-        document.querySelector('#contactGiantText').textContent = d.contact.giant;
-        this.renderContact(d.contact);
-
-        // Footer
-        document.querySelector('#footerCredit').textContent = d.footer.credit;
-        document.querySelector('#footerRights').textContent = d.footer.rights;
-    }
-
-    renderProjects(projects) {
-        const list = document.querySelector('#projectsList');
-        list.innerHTML = projects.map((p, i) => `
-            <div class="project" data-reveal>
-                <div class="project-head" onclick="window.APP.toggleProject(${i})">
-                    <div class="project-index">0${i+1}</div>
-                    <div class="project-title">${p.title}</div>
-                    <div class="project-year">${p.year}</div>
-                    <div class="project-toggle" id="proj-toggle-${i}">+</div>
-                </div>
-                <div class="project-body" id="proj-body-${i}">
-                    <div class="project-body-inner">
-                        <div class="pb-left">
-                            <div class="pb-desc">${p.desc}</div>
-                            <div class="pb-meta">
-                                <span>${p.category}</span>
-                                <span>${p.tools.join(', ')}</span>
-                            </div>
+        const projectsList = document.getElementById('projectsList');
+        if (projectsList) {
+            projectsList.innerHTML = d.projects.map((p, i) => `
+                <div class="project" data-reveal>
+                    <button class="project-head" aria-expanded="false" onclick="app.toggleProject(${i})">
+                        <span class="project-num">${p.num}</span>
+                        <h3 class="project-title">${p.title}</h3>
+                        <div class="project-status ${p.status === 'Live' || p.status === 'مُنفَّذ' ? 'is-live' : ''}">
+                            ${p.status}
                         </div>
-                        <div class="pb-right">
-                            ${p.link ? `<a href="${p.link}" target="_blank" class="pb-link">${this.lang === 'ar' ? 'عرض المشروع' : 'View Project'} ↗</a>` : `<span class="pb-link is-disabled">${p.status}</span>`}
+                        <div class="project-toggle"></div>
+                    </button>
+                    <div class="project-body">
+                        <div class="project-body-inner">
+                            <p class="project-desc">${p.desc}</p>
+                            <div class="project-foot">
+                                <div class="project-tags">
+                                    ${p.tech.map(t => `<span>${t}</span>`).join('')}
+                                </div>
+                                ${p.link ? `
+                                    <a href="${p.link}" target="_blank" class="project-link">
+                                        ${p.linkLabel} <span class="arrow">↗</span>
+                                    </a>
+                                ` : `
+                                    <span class="project-coming">${p.linkLabel}</span>
+                                `}
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        `).join('');
-    }
-
-    renderShowcase(items) {
-        const list = document.querySelector('#showcaseList');
-        list.innerHTML = items.map((item, i) => `
-            <div class="showcase-item ${i === 0 ? 'is-active' : ''}" onclick="window.APP.selectShowcase(${i})">
-                <div class="si-index">0${i+1}</div>
-                <div class="si-title">${item.title}</div>
-            </div>
-        `).join('');
-        this.selectShowcase(0);
-    }
-
-    selectShowcase(index) {
-        const items = document.querySelectorAll('.showcase-item');
-        items.forEach((item, i) => item.classList.toggle('is-active', i === index));
-
-        const d = this.data[this.lang].showcase.items[index];
-        const panel = document.querySelector('#showcasePanel');
-
-        panel.innerHTML = `
-            <div class="sp-head">
-                <div class="sp-title">${d.title}</div>
-                <div class="sp-kind">${d.kind.toUpperCase()}</div>
-            </div>
-            <div class="sp-preview">
-                ${d.kind === 'live' ? `<iframe src="${d.embedUrl}" frameborder="0"></iframe>` : `<div class="sp-mock"><span>${this.lang === 'ar' ? 'معاينة تجريبية' : 'Concept Preview'}</span></div>`}
-            </div>
-            <div class="sp-foot">
-                <div class="sp-desc">${d.desc}</div>
-                ${d.link ? `<a href="${d.link}" target="_blank" class="sp-open">${this.lang === 'ar' ? 'فتح الرابط الخارجي' : 'Open External'} ↗</a>` : ''}
-            </div>
-        `;
-    }
-
-    renderContact(contact) {
-        const grid = document.querySelector('#contactGrid');
-        grid.innerHTML = `
-            <a href="${contact.telegram.link}" target="_blank" class="contact-cell">
-                <div class="cc-label">${contact.telegram.label}</div>
-                <div class="cc-handle">${contact.telegram.handle}</div>
-                <div class="cc-arrow">↗</div>
-            </a>
-            <a href="${contact.tiktok.link}" target="_blank" class="contact-cell">
-                <div class="cc-label">${contact.tiktok.label}</div>
-                <div class="cc-handle">${contact.tiktok.handle}</div>
-                <div class="cc-arrow">↗</div>
-            </a>
-            <a href="${contact.github.link}" target="_blank" class="contact-cell">
-                <div class="cc-label">${contact.github.label}</div>
-                <div class="cc-handle">${contact.github.handle}</div>
-                <div class="cc-arrow">↗</div>
-            </a>
-            <div class="contact-cell is-dead">
-                <div class="cc-label">${contact.whatsapp.label}</div>
-                <div class="cc-handle">${contact.whatsapp.handle}</div>
-                <div class="cc-todo">${contact.whatsapp.linkNote}</div>
-            </div>
-        `;
-    }
-
-    /* --- UI INTERACTIONS --- */
-    initLenis() {
-        if (typeof Lenis === 'undefined') return;
-        this.lenis = new Lenis({
-            duration: 1.2,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            orientation: 'vertical',
-            gestureOrientation: 'vertical',
-            smoothWheel: true,
-            wheelMultiplier: 1,
-            smoothTouch: false,
-            touchMultiplier: 2,
-            infinite: false,
-        });
-
-        const raf = (time) => {
-            this.lenis.raf(time);
-            requestAnimationFrame(raf);
-        };
-        requestAnimationFrame(raf);
-
-        this.lenis.on('scroll', ScrollTrigger.update);
-    }
-
-    initCursor() {
-        if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
-
-        const moveCursor = (e) => {
-            gsap.to(this.cursor.dot, { x: e.clientX, y: e.clientY, duration: 0.1 });
-            gsap.to(this.cursor.ring, { x: e.clientX, y: e.clientY, duration: 0.3 });
-        };
-        window.addEventListener('mousemove', moveCursor);
-
-        const refreshHovers = () => {
-            const hovers = document.querySelectorAll('a, button, .project-head, .showcase-item, .lang-switch, .nav-burger, select, textarea');
-            hovers.forEach(el => {
-                el.addEventListener('mouseenter', () => this.cursor.ring.classList.add('is-hover'));
-                el.addEventListener('mouseleave', () => this.cursor.ring.classList.remove('is-hover'));
-            });
-        };
-        refreshHovers();
-        this.refreshHovers = refreshHovers;
-    }
-
-    initMobileNav() {
-        const burger = document.querySelector('#navBurger');
-        const links = document.querySelectorAll('.mob-link');
-
-        const toggle = () => {
-            burger.classList.toggle('is-open');
-            this.mobileMenu.classList.toggle('is-open');
-            document.body.style.overflow = this.mobileMenu.classList.contains('is-open') ? 'hidden' : '';
-        };
-
-        burger.addEventListener('click', toggle);
-        links.forEach(l => l.addEventListener('click', toggle));
-    }
-
-    toggleProject(index) {
-        const body = document.querySelector(`#proj-body-${index}`);
-        const toggle = document.querySelector(`#proj-toggle-${index}`);
-        const isOpen = body.classList.contains('is-open');
-
-        // Close others
-        document.querySelectorAll('.project-body').forEach((b, i) => {
-            if (i !== index) {
-                b.classList.remove('is-open');
-                b.style.maxHeight = null;
-                document.querySelector(`#proj-toggle-${i}`).textContent = '+';
-            }
-        });
-
-        if (isOpen) {
-            body.classList.remove('is-open');
-            body.style.maxHeight = null;
-            toggle.textContent = '+';
-        } else {
-            body.classList.add('is-open');
-            body.style.maxHeight = body.scrollHeight + 'px';
-            toggle.textContent = '×';
+            `).join('');
         }
 
-        setTimeout(() => ScrollTrigger.refresh(), 300);
+        // 5. Skills
+        this.setText('skillsLabel', d.skills.label);
+        this.setText('skillsSubtitle', d.skills.subtitle);
+        const skillsGrid = document.getElementById('skillsGrid');
+        if (skillsGrid) {
+            skillsGrid.innerHTML = d.skills.groups.map(g => `
+                <div class="skills-col">
+                    <h4>${g.title}</h4>
+                    <ul>
+                        ${g.items.map(item => `<li>${item}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+        }
+
+        // 6. Philosophy
+        this.setText('philosophyLabel', d.philosophy.label);
+        const philosophyHeadline = document.getElementById('philosophyHeadline');
+        if (philosophyHeadline) philosophyHeadline.innerHTML = d.philosophy.headline;
+        this.setText('philosophyText', d.philosophy.text);
+
+        // 7. Motion Lab
+        this.setText('motionLabel', d.motion.label);
+        this.setText('motionSubtitle', d.motion.subtitle);
+        this.setText('motionIntro', d.motion.intro);
+
+        const motionDots = document.getElementById('motionDemoDots');
+        if (motionDots) {
+            motionDots.innerHTML = d.motionItems.map((_, i) => `
+                <button onclick="app.setMotionDemo(${i})" class="${i === 0 ? 'is-active' : ''}"></button>
+            `).join('');
+        }
+        this.updateMotionDemo();
+
+        const motionCategories = document.getElementById('motionCategories');
+        if (motionCategories) {
+            motionCategories.innerHTML = d.motionCategories.map(cat => `
+                <div class="motion-cat">
+                    <h4>${cat.title}</h4>
+                    <p>${cat.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        const videoNote = document.getElementById('videoSlotsNote');
+        if (videoNote) videoNote.textContent = d.motionNote;
+
+        // 8. Showcase
+        this.setText('showcaseLabel', d.showcase.label);
+        this.setText('showcaseSubtitle', d.showcase.subtitle);
+        this.setText('showcaseIntro', d.showcase.intro);
+
+        const showcaseList = document.getElementById('showcaseList');
+        if (showcaseList) {
+            showcaseList.innerHTML = d.showcase.items.map((item, i) => `
+                <button class="showcase-item ${i === 0 ? 'is-active' : ''}" onclick="app.setShowcase(${i})">
+                    <span class="si-num">${item.num}</span>
+                    <span class="si-name">${item.title}</span>
+                </button>
+            `).join('');
+        }
+        this.updateShowcase();
+
+        // 9. Services
+        this.setText('servicesLabel', d.services.label);
+        this.setText('servicesSubtitle', d.services.subtitle);
+        const servicesGrid = document.getElementById('servicesGridEl');
+        if (servicesGrid) {
+            servicesGrid.innerHTML = d.services.items.map(s => `
+                <div class="service" data-reveal>
+                    <div class="svc-icon">${s.icon}</div>
+                    <h4>${s.title}</h4>
+                    <p>${s.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // 10. Inquiry
+        this.setText('inquiryLabel', d.inquiry.label);
+        const inquiryHeadline = document.getElementById('inquiryHeadline');
+        if (inquiryHeadline) inquiryHeadline.innerHTML = d.inquiry.headline;
+        this.setText('inquirySub', d.inquiry.sub);
+        this.setText('inquiryFormTitle', d.inquiry.formTitle);
+        this.setText('inquiryFormSub', d.inquiry.formSub);
+        this.setText('inquirySelectLabel', d.inquiry.selectLabel);
+        this.setText('inquiryMsgLabel', d.inquiry.messageLabel);
+        this.setText('inquirySendLabel', d.inquiry.sendLabel);
+        this.setText('inquiryNote', d.inquiry.footerNote);
+
+        const inquirySelect = document.getElementById('inquirySelect');
+        if (inquirySelect) {
+            inquirySelect.innerHTML = d.inquiry.selectOptions.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+        }
+
+        const inquiryMsg = document.getElementById('inquiryMessage');
+        if (inquiryMsg) inquiryMsg.placeholder = d.inquiry.messagePlaceholder;
+
+        // 11. Contact
+        this.setText('contactLabel', d.contact.label);
+        const contactGiantInner = document.querySelector('#contactGiant .contact-giant-inner');
+        if (contactGiantInner) contactGiantInner.textContent = d.contact.label;
+
+        const contactGrid = document.getElementById('contactGrid');
+        if (contactGrid) {
+            const c = d.contact;
+            const platforms = [
+                { id: 'telegram', data: c.telegram },
+                { id: 'tiktok', data: c.tiktok },
+                { id: 'github', data: c.github },
+                { id: 'whatsapp', data: c.whatsapp }
+            ];
+
+            contactGrid.innerHTML = platforms.map(p => {
+                if (p.id === 'whatsapp') {
+                    return `
+                        <div class="contact-cell is-dead">
+                            <span class="cc-label">${p.data.label}</span>
+                            <span class="cc-handle">${p.data.handle}</span>
+                            <span class="cc-todo">${p.data.linkNote}</span>
+                        </div>
+                    `;
+                }
+                return `
+                    <a href="${p.data.link}" target="_blank" class="contact-cell">
+                        <span class="cc-label">${p.data.label}</span>
+                        <span class="cc-handle">${p.data.handle}</span>
+                        <span class="cc-arrow">↗</span>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        // 12. Footer
+        this.setText('footerLeft', d.footer.left);
+        this.setText('footerRight', d.footer.right);
     }
 
-    initInquiryForm() {
-        const form = document.querySelector('#inquiryForm');
-        const select = document.querySelector('#inquirySelect');
-        const msg = document.querySelector('#inquiryMessage');
-        const preview = document.querySelector('#inquiryPreview');
-
-        const updatePreview = () => {
-            const service = select.value || '...';
-            const text = msg.value || '...';
-            preview.innerHTML = `<strong>${service}:</strong> ${text}`;
-        };
-
-        select.addEventListener('change', updatePreview);
-        msg.addEventListener('input', updatePreview);
-
-        form.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const service = select.value;
-            const text = msg.value;
-            if (!service || !text) return;
-
-            const fullMsg = `Hello Mohannad! I'm interested in: ${service}. \n\nMessage: ${text}`;
-            const encoded = encodeURIComponent(fullMsg);
-            window.open(`https://t.me/ump_h?text=${encoded}`, '_blank');
-        });
+    setText(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
     }
 
-    /* --- GSAP MOTION --- */
-    initGSAP() {
-        if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
-
-        // Nav Stuck
-        ScrollTrigger.create({
-            start: 'top -50',
-            onEnter: () => this.nav.classList.add('is-stuck'),
-            onLeaveBack: () => this.nav.classList.remove('is-stuck')
-        });
-
-        // Split text reveals
-        const revealLines = document.querySelectorAll('[data-reveal-lines]');
-        revealLines.forEach(el => {
-            const text = el.textContent.trim();
-            el.innerHTML = '';
-            const lines = text.split('\n');
-            lines.forEach(line => {
-                if (line.trim() === '') return;
-                const lineDiv = document.createElement('div');
-                lineDiv.className = 'reveal-line-wrap';
-                lineDiv.innerHTML = `<div class="reveal-line-inner">${line}</div>`;
-                el.appendChild(lineDiv);
+    initLenis() {
+        if (typeof Lenis !== 'undefined') {
+            this.lenis = new Lenis({
+                duration: 1.2,
+                easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+                smoothWheel: true
             });
 
-            gsap.to(el.querySelectorAll('.reveal-line-inner'), {
-                y: 0,
-                opacity: 1,
-                duration: 1,
-                stagger: 0.1,
-                ease: 'power3.out',
-                scrollTrigger: {
-                    trigger: el,
-                    start: 'top 85%',
-                }
-            });
-            el.style.opacity = 1;
-        });
+            const raf = (time) => {
+                this.lenis.raf(time);
+                requestAnimationFrame(raf);
+            };
+            requestAnimationFrame(raf);
 
-        // Basic Fade Up
-        const reveals = document.querySelectorAll('[data-reveal]');
-        reveals.forEach(el => {
-            gsap.fromTo(el,
-                { y: 30, opacity: 0 },
-                {
-                    y: 0, opacity: 1, duration: 1, ease: 'power3.out',
-                    scrollTrigger: {
-                        trigger: el,
-                        start: 'top 90%',
-                    }
-                }
-            );
-        });
+            this.lenis.on('scroll', ScrollTrigger.update);
+        }
+    }
 
-        // Hero Parallax
-        gsap.to('.hero-vignette', {
-            opacity: 0.8,
+    initAnimations() {
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Scroll Progress
+        gsap.to('#scrollProgress', {
+            scaleX: 1,
+            ease: 'none',
             scrollTrigger: {
-                trigger: '#hero',
+                trigger: 'body',
                 start: 'top top',
-                end: 'bottom top',
+                end: 'bottom bottom',
                 scrub: true
             }
         });
 
-        if (this.refreshHovers) this.refreshHovers();
-    }
-
-    /* --- MOTION LAB --- */
-    initMotionLab() {
-        if (!this.motionCanvas) return;
-        this.ctx = this.motionCanvas.getContext('2d');
-        this.demoIndex = 0;
-        this.demos = ['kinetic-type', 'particle-grid', 'glitch-text', 'ascii-pulse'];
-
-        this.resizeMotionCanvas();
-        window.addEventListener('resize', () => this.resizeMotionCanvas());
-
-        // Navigation
-        document.querySelector('#motionDemoNext').addEventListener('click', () => this.changeDemo(1));
-        document.querySelector('#motionDemoPrev').addEventListener('click', () => this.changeDemo(-1));
-
-        // Start Loop
-        this.motionRAF = requestAnimationFrame((t) => this.motionLoop(t));
-
-        // Observer to pause when off-screen
-        const observer = new IntersectionObserver((entries) => {
-            this.isMotionVisible = entries[0].isIntersecting;
+        // Nav Stuck
+        ScrollTrigger.create({
+            start: 'top -80',
+            onUpdate: (self) => {
+                document.getElementById('nav').classList.toggle('is-stuck', self.direction === 1);
+            }
         });
-        observer.observe(this.motionCanvas);
-    }
 
-    resizeMotionCanvas() {
-        const rect = this.motionCanvas.parentElement.getBoundingClientRect();
-        this.motionCanvas.width = rect.width;
-        this.motionCanvas.height = rect.height;
-    }
+        // Reveal Lines
+        document.querySelectorAll('[data-reveal-lines]').forEach(el => {
+            const text = el.textContent;
+            el.innerHTML = '';
+            el.style.opacity = '1';
 
-    changeDemo(dir) {
-        this.demoIndex = (this.demoIndex + dir + this.demos.length) % this.demos.length;
-        const d = this.data[this.lang].motion;
-        document.querySelector('#motionDemoIndex').textContent = `0${this.demoIndex + 1}`;
-        document.querySelector('#motionDemoTitle').textContent = d.demos[this.demos[this.demoIndex]].title;
-        document.querySelector('#motionDemoDesc').textContent = d.demos[this.demos[this.demoIndex]].desc;
+            const words = text.split(' ');
+            words.forEach(word => {
+                const span = document.createElement('span');
+                span.className = 'line-word';
+                span.style.display = 'inline-block';
+                span.style.overflow = 'hidden';
+                span.innerHTML = `<span class="line-word-inner" style="display:inline-block; transform:translateY(110%)">${word}&nbsp;</span>`;
+                el.appendChild(span);
+            });
 
-        const dots = document.querySelectorAll('.md-dot');
-        dots.forEach((dot, i) => dot.classList.toggle('is-active', i === this.demoIndex));
-    }
-
-    motionLoop(t) {
-        this.motionRAF = requestAnimationFrame((t) => this.motionLoop(t));
-        if (!this.isMotionVisible) return;
-
-        const { width, height } = this.motionCanvas;
-        this.ctx.clearRect(0, 0, width, height);
-
-        const type = this.demos[this.demoIndex];
-        const accent = '#ff0033';
-
-        if (type === 'kinetic-type') {
-            this.ctx.fillStyle = accent;
-            this.ctx.font = 'bold 80px Zain';
-            this.ctx.textAlign = 'center';
-            const text = this.lang === 'ar' ? 'إبداع' : 'CREATIVE';
-            for (let i = 0; i < 5; i++) {
-                const offset = Math.sin(t * 0.002 + i * 0.5) * 20;
-                this.ctx.globalAlpha = 1 - (i * 0.2);
-                this.ctx.fillText(text, width/2 + offset, height/2 + (i * 20) - 40);
-            }
-        } else if (type === 'particle-grid') {
-            this.ctx.fillStyle = accent;
-            const spacing = 30;
-            for (let x = spacing; x < width; x += spacing) {
-                for (let y = spacing; y < height; y += spacing) {
-                    const dist = Math.sin(t * 0.001 + (x + y) * 0.01) * 3;
-                    this.ctx.beginPath();
-                    this.ctx.arc(x, y, Math.max(0.5, dist), 0, Math.PI * 2);
-                    this.ctx.fill();
+            gsap.to(el.querySelectorAll('.line-word-inner'), {
+                y: 0,
+                duration: 1.2,
+                ease: 'expo.out',
+                stagger: 0.02,
+                scrollTrigger: {
+                    trigger: el,
+                    start: 'top 85%'
                 }
-            }
-        } else if (type === 'glitch-text') {
-            this.ctx.fillStyle = '#fff';
-            this.ctx.font = '700 60px Inter';
-            this.ctx.textAlign = 'center';
-            const text = 'MOHANNAD';
-            if (Math.random() > 0.9) {
-                this.ctx.fillStyle = accent;
-                this.ctx.fillText(text, width/2 + (Math.random()-0.5)*20, height/2);
-            } else {
-                this.ctx.fillText(text, width/2, height/2);
-            }
-        } else if (type === 'ascii-pulse') {
-            this.ctx.fillStyle = accent;
-            this.ctx.font = '12px monospace';
-            const chars = '@#%*+=-:. ';
-            for (let i = 0; i < 20; i++) {
-                const char = chars[Math.floor(Math.random() * chars.length)];
-                const x = Math.random() * width;
-                const y = Math.random() * height;
-                this.ctx.globalAlpha = Math.random();
-                this.ctx.fillText(char, x, y);
-            }
+            });
+        });
+
+        // Simple Reveal
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-in');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+
+        // Magnetic Buttons
+        document.querySelectorAll('.btn-magnetic').forEach(btn => {
+            btn.addEventListener('mousemove', (e) => {
+                const rect = btn.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                gsap.to(btn, { x: x * 0.3, y: y * 0.3, duration: 0.6, ease: 'power2.out' });
+            });
+            btn.addEventListener('mouseleave', () => {
+                gsap.to(btn, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.3)' });
+            });
+        });
+    }
+
+    initInteraction() {
+        const cursor = document.getElementById('cursor');
+        const ring = document.getElementById('cursorRing');
+
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            window.addEventListener('mousemove', (e) => {
+                this.cursor.x = e.clientX;
+                this.cursor.y = e.clientY;
+            });
+
+            const renderCursor = () => {
+                this.cursor.lx = gsap.utils.interpolate(this.cursor.lx, this.cursor.x, 0.2);
+                this.cursor.ly = gsap.utils.interpolate(this.cursor.ly, this.cursor.y, 0.2);
+
+                if (cursor) cursor.style.transform = `translate3d(${this.cursor.x}px, ${this.cursor.y}px, 0)`;
+                if (ring) ring.style.transform = `translate3d(${this.cursor.lx}px, ${this.cursor.ly}px, 0)`;
+                requestAnimationFrame(renderCursor);
+            };
+            renderCursor();
+
+            document.querySelectorAll('a, button, [onclick], .project-head, .showcase-item').forEach(el => {
+                el.addEventListener('mouseenter', () => ring?.classList.add('is-hover'));
+                el.addEventListener('mouseleave', () => ring?.classList.remove('is-hover'));
+            });
+        }
+
+        const burger = document.getElementById('navBurger');
+        if (burger) burger.addEventListener('click', () => this.toggleMobileMenu());
+
+        document.querySelectorAll('[data-lang-button]').forEach(btn => {
+            btn.addEventListener('click', () => this.toggleLanguage());
+        });
+
+        const heroScroll = document.getElementById('heroScroll');
+        if (heroScroll) {
+            heroScroll.addEventListener('click', () => {
+                this.lenis?.scrollTo('#about');
+            });
+        }
+
+        const form = document.getElementById('inquiryForm');
+        if (form) {
+            const select = document.getElementById('inquirySelect');
+            const msg = document.getElementById('inquiryMessage');
+            const preview = document.getElementById('inquiryPreview');
+            const sendBtn = document.getElementById('inquirySend');
+
+            const updateInquiry = () => {
+                const type = select.value;
+                const body = msg.value.trim();
+                const hasContent = body.length > 0;
+
+                preview.classList.toggle('is-active', hasContent);
+                if (hasContent) {
+                    preview.textContent = `${type}: ${body}`;
+                    const text = encodeURIComponent(`[${type}]\n${body}`);
+                    sendBtn.href = `https://t.me/ump_h?text=${text}`;
+                } else {
+                    sendBtn.href = '#';
+                }
+            };
+
+            select.addEventListener('change', updateInquiry);
+            msg.addEventListener('input', updateInquiry);
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (msg.value.trim()) window.open(sendBtn.href, '_blank');
+            });
         }
     }
 
-    /* --- PRELOADER --- */
-    initPreloader() {
-        const preloader = document.querySelector('#preloader');
-        const fill = document.querySelector('#preloaderFill');
+    toggleMobileMenu(force) {
+        const menu = document.getElementById('mobileMenu');
+        const burger = document.getElementById('navBurger');
+        const isOpen = force !== undefined ? force : !menu.classList.contains('is-open');
 
+        menu.classList.toggle('is-open', isOpen);
+        burger.classList.toggle('is-open', isOpen);
+        burger.setAttribute('aria-expanded', isOpen);
+
+        if (isOpen) this.lenis?.stop();
+        else this.lenis?.start();
+    }
+
+    toggleProject(index) {
+        const projects = document.querySelectorAll('.project');
+        const target = projects[index];
+        const isOpen = target.classList.contains('is-open');
+
+        projects.forEach((p, i) => {
+            if (i !== index) {
+                p.classList.remove('is-open');
+                p.querySelector('.project-body').style.maxHeight = '0';
+                p.querySelector('.project-head').setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        target.classList.toggle('is-open', !isOpen);
+        const body = target.querySelector('.project-body');
+        const inner = target.querySelector('.project-body-inner');
+        body.style.maxHeight = !isOpen ? inner.scrollHeight + 'px' : '0';
+        target.querySelector('.project-head').setAttribute('aria-expanded', !isOpen);
+
+        setTimeout(() => ScrollTrigger.refresh(), 800);
+    }
+
+    setMotionDemo(index) {
+        this.currentMotionIndex = index;
+        const buttons = document.querySelectorAll('#motionDemoDots button');
+        buttons.forEach((btn, i) => btn.classList.toggle('is-active', i === index));
+        this.updateMotionDemo();
+    }
+
+    updateMotionDemo() {
+        const item = this.data.motionItems[this.currentMotionIndex];
+        this.setText('motionDemoTag', item.type);
+        this.setText('motionDemoIndex', `0${this.currentMotionIndex + 1} / 04`);
+        this.setText('motionDemoTitle', item.title);
+        this.setText('motionDemoDesc', item.desc);
+        if (this.motionCanvas) this.motionCanvas.setDemo(item.demoType);
+    }
+
+    setShowcase(index) {
+        this.activeShowcaseIndex = index;
+        const items = document.querySelectorAll('.showcase-item');
+        items.forEach((item, i) => item.classList.toggle('is-active', i === index));
+        this.updateShowcase();
+    }
+
+    updateShowcase() {
+        const item = this.data.showcase.items[this.activeShowcaseIndex];
+        const panel = document.getElementById('showcasePanel');
+        if (!panel) return;
+
+        const kindLabels = {
+            ar: { live: 'مباشر', concept: 'فكرة', progress: 'قيد التنفيذ' },
+            en: { live: 'Live', concept: 'Concept', progress: 'In Progress' }
+        };
+        const kindLabel = kindLabels[this.lang][item.kind] || item.kind;
+
+        panel.innerHTML = `
+            <div class="showcase-panel-head">
+                <span class="sp-kind">${kindLabel}</span>
+                <h3>${item.title}</h3>
+                <p>${item.desc}</p>
+            </div>
+            <div class="showcase-preview">
+                ${item.kind === 'live' && item.embedUrl ? `
+                    <iframe src="${item.embedUrl}" loading="lazy"></iframe>
+                ` : `
+                    <div class="sp-mock">
+                        <div class="sp-mock-badge">${kindLabel}</div>
+                    </div>
+                `}
+                ${item.link ? `<a href="${item.link}" target="_blank" class="sp-open">↗</a>` : ''}
+            </div>
+            <div class="showcase-panel-foot">
+                <div class="sp-feature-row">
+                    ${item.features.map(f => `<span>${f}</span>`).join('')}
+                </div>
+                <div class="sp-tech">
+                    ${item.tech.map(t => `<span>${t}</span>`).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    initMotionLab() {
+        const canvas = document.getElementById('motionDemoCanvas');
+        if (!canvas) return;
+
+        const ctx = canvas.getContext('2d');
+        let width, height, raf;
+        let time = 0;
+        let currentType = this.data.motionItems[0].demoType;
+
+        const resize = () => {
+            width = canvas.width = canvas.offsetWidth;
+            height = canvas.height = canvas.offsetHeight;
+        };
+        window.addEventListener('resize', resize);
+        resize();
+
+        const draw = () => {
+            time += 0.02;
+            ctx.clearRect(0, 0, width, height);
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+
+            if (currentType === 'kinetic-type') {
+                ctx.font = 'bold 40px Space Grotesk';
+                ctx.textAlign = 'center';
+                for(let i=0; i<5; i++) {
+                    const off = Math.sin(time + i*0.5) * 20;
+                    ctx.fillText("MOTION", width/2 + off, height/2 - 40 + i*40);
+                }
+            } else if (currentType === 'particle-grid') {
+                const spacing = 30;
+                for(let x=spacing; x<width; x+=spacing) {
+                    for(let y=spacing; y<height; y+=spacing) {
+                        const dist = Math.hypot(x - width/2, y - height/2);
+                        const s = Math.sin(dist*0.02 - time*2) * 2;
+                        ctx.beginPath();
+                        ctx.arc(x, y, Math.max(0.5, 1+s), 0, Math.PI*2);
+                        ctx.fill();
+                    }
+                }
+            } else if (currentType === 'glitch-text') {
+                ctx.font = '800 60px Space Grotesk';
+                ctx.textAlign = 'center';
+                const offX = (Math.random()-0.5) * 4;
+                ctx.fillStyle = '#ff0033'; ctx.fillText("LAB", width/2 + offX, height/2 + 20);
+                ctx.fillStyle = '#00ffff'; ctx.fillText("LAB", width/2 - offX, height/2 + 20);
+                ctx.fillStyle = '#fff'; ctx.fillText("LAB", width/2, height/2 + 20);
+            } else if (currentType === 'ascii-pulse') {
+                const chars = ".:-+*#%@";
+                ctx.font = '12px monospace';
+                for(let x=0; x<width; x+=15) {
+                    for(let y=0; y<height; y+=15) {
+                        const n = Math.sin(x*0.01 + y*0.01 + time) * 0.5 + 0.5;
+                        const char = chars[Math.floor(n * (chars.length-1))];
+                        ctx.fillText(char, x, y);
+                    }
+                }
+            }
+            raf = requestAnimationFrame(draw);
+        };
+
+        this.motionCanvas = {
+            setDemo: (type) => currentType = type,
+            stop: () => cancelAnimationFrame(raf),
+            start: () => { cancelAnimationFrame(raf); draw(); }
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries[0].isIntersecting ? this.motionCanvas.start() : this.motionCanvas.stop();
+        });
+        observer.observe(canvas);
+    }
+
+    initPreloader() {
+        const fill = document.getElementById('preloaderFill');
         let progress = 0;
+
         const interval = setInterval(() => {
             progress += Math.random() * 15;
             if (progress >= 100) {
                 progress = 100;
                 clearInterval(interval);
-                setTimeout(() => {
-                    preloader.classList.add('is-gone');
-                    this.animateHeroIn();
-                }, 500);
+                this.dismissPreloader();
             }
-            fill.style.width = progress + '%';
-        }, 80);
+            if (fill) fill.style.width = progress + '%';
+        }, 150);
     }
 
-    animateHeroIn() {
-        gsap.to('.hero-name-inner', {
-            y: 0,
-            duration: 1.5,
-            ease: 'power4.out',
-            stagger: 0.1,
-            delay: 0.2
-        });
-        gsap.from('.hero-tagline, .hero-sub, .hero-meta, .hero-scroll', {
-            opacity: 0,
-            y: 20,
-            duration: 1,
-            stagger: 0.1,
-            delay: 0.8
-        });
+    dismissPreloader() {
+        const preloader = document.getElementById('preloader');
+        if (preloader) {
+            preloader.classList.add('is-gone');
+            gsap.to(['#heroName1', '#heroName2'], { y: 0, duration: 1.5, ease: 'expo.out', stagger: 0.15, delay: 0.5 });
+            gsap.to('[data-reveal]', { opacity: 1, y: 0, duration: 1.2, ease: 'power3.out', stagger: 0.1, delay: 0.8 });
+        }
     }
 }
 
-// Global reference
-window.APP = new PortfolioApp();
-
-// Language Switchers
-function toggleLanguage() {
-    const newLang = window.APP.lang === 'ar' ? 'en' : 'ar';
-    window.APP.setLanguage(newLang);
-}
+window.addEventListener('DOMContentLoaded', () => {
+    window.app = new PortfolioApp();
+});
