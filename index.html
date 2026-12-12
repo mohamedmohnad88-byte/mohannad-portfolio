@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mohannad Mohamed — Creative Developer</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- GSAP & Lenis for smooth scroll and animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+
+    <!-- Three.js for 3D Hero -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+    <!-- Grain Overlay -->
+    <div class="grain"></div>
+
+    <!-- Custom Cursor -->
+    <div class="cursor"></div>
+    <div class="cursor-follower"></div>
+
+    <nav>
+        <div class="nav-inner">
+            <a href="#" class="logo">M.M</a>
+            <div class="nav-links">
+                <a href="#about">About</a>
+                <a href="#work">Work</a>
+                <a href="#contact">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero" id="home">
+        <div id="three-canvas-container"></div>
+        <div class="hero-content">
+            <h1 class="split-text">Mohannad<br>Mohamed</h1>
+            <p class="hero-subline">Creative Developer & Builder <span class="accent-dot"></span> Based in Egypt</p>
+        </div>
+        <div class="scroll-indicator">
+            <div class="mouse"></div>
+            <span>Scroll</span>
+        </div>
+    </section>
+
+    <section class="about" id="about">
+        <div class="container">
+            <div class="about-grid">
+                <div class="about-text">
+                    <span class="section-label">/ 01 About</span>
+                    <h2 class="reveal-text">Building the digital <span class="accent">void</span>.</h2>
+                    <p class="fade-up">Currently a final-year science student in Egypt (Class of 2027), bridging the gap between code and art. I specialize in building web projects, small tools, and experimental experiences using AI coding workflows, JavaScript, Python, and Three.js.</p>
+                    <p class="fade-up">Deeply fascinated by cybersecurity, ASCII aesthetics, and the raw logic of game development. I also craft short-form narratives through video editing.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="work" id="work">
+        <div class="container">
+            <span class="section-label">/ 02 Selected Work</span>
+            <div class="project-list">
+                <article class="project-card fade-up">
+                    <div class="project-info">
+                        <span class="project-num">01</span>
+                        <h3 class="project-title">VOIDFALL</h3>
+                        <p class="project-desc">Browser multiplayer FPS prototype. Authoritative Node.js + Socket.IO server with a Three.js client.</p>
+                        <div class="project-meta">
+                            <span>Three.js</span>
+                            <span>Node.js</span>
+                            <span>Socket.IO</span>
+                        </div>
+                    </div>
+                    <a href="https://github.com/mohamedmohnad88-byte/VOIDFALL" class="project-link" target="_blank">View Project <span class="arrow">→</span></a>
+                </article>
+
+                <article class="project-card fade-up">
+                    <div class="project-info">
+                        <span class="project-num">02</span>
+                        <h3 class="project-title">DR_M LE PARFUM</h3>
+                        <p class="project-desc">Cinematic product landing page designed for premium olfactory experiences.</p>
+                        <div class="project-meta">
+                            <span>WebGL</span>
+                            <span>Frontend</span>
+                            <span>UI/UX</span>
+                        </div>
+                    </div>
+                    <a href="https://mohamedmohnad88-byte.github.io/dr-m-le-parfum/" class="project-link" target="_blank">View Project <span class="arrow">→</span></a>
+                </article>
+
+                <article class="project-card fade-up">
+                    <div class="project-info">
+                        <span class="project-num">03</span>
+                        <h3 class="project-title">THE VOID</h3>
+                        <p class="project-desc">Arabic-first web archive project. Focused on RTL typography and seamless language toggling. [In Progress]</p>
+                        <div class="project-meta">
+                            <span>RTL</span>
+                            <span>Archival</span>
+                            <span>Arabic</span>
+                        </div>
+                    </div>
+                    <a href="#" class="project-link">In Progress <span class="arrow">→</span></a>
+                </article>
+
+                <article class="project-card fade-up">
+                    <div class="project-info">
+                        <span class="project-num">04</span>
+                        <h3 class="project-title">Alpha House</h3>
+                        <p class="project-desc">[One line about it]</p>
+                        <div class="project-meta">
+                            <span>TBD</span>
+                        </div>
+                    </div>
+                    <a href="#" class="project-link">Details Pending <span class="arrow">→</span></a>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="skills">
+        <div class="container">
+            <span class="section-label">/ 03 Expertise</span>
+            <div class="skills-grid">
+                <div class="skill-item">
+                    <h4>Core</h4>
+                    <ul>
+                        <li>HTML5 / CSS3</li>
+                        <li>JavaScript (ES6+)</li>
+                        <li>Python</li>
+                    </ul>
+                </div>
+                <div class="skill-item">
+                    <h4>Creative</h4>
+                    <ul>
+                        <li>Three.js / WebGL</li>
+                        <li>GSAP / Motion</li>
+                        <li>CapCut / Video</li>
+                    </ul>
+                </div>
+                <div class="skill-item">
+                    <h4>Building</h4>
+                    <ul>
+                        <li>AI Coding Tools</li>
+                        <li>Node.js</li>
+                        <li>Cybersecurity Basics</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="contact" id="contact">
+        <div class="container">
+            <div class="contact-header">
+                <span class="section-label">/ 04 Contact</span>
+                <h2 class="huge-text">Let's build<br>something <span class="accent">real</span>.</h2>
+            </div>
+
+            <div class="contact-grid">
+                <div class="contact-links">
+                    <a href="https://t.me/ump_h" class="contact-item" target="_blank">
+                        <span>Telegram</span>
+                        <span class="handle">@ump_h</span>
+                    </a>
+                    <a href="https://tiktok.com/@ump_l" class="contact-item" target="_blank">
+                        <span>TikTok</span>
+                        <span class="handle">@ump_l</span>
+                    </a>
+                    <a href="#" class="contact-item" target="_blank">
+                        <span>WhatsApp</span>
+                        <span class="handle">hk.1</span>
+                    </a>
+                    <a href="https://github.com/mohamedmohnad88-byte" class="contact-item" target="_blank">
+                        <span>GitHub</span>
+                        <span class="handle">mohamedmohnad88-byte</span>
+                    </a>
+                </div>
+
+                <div class="footer-bottom">
+                    <p>© 2027 Mohannad Mohamed. Coded with Intent.</p>
+                    <p>Science Stream / Graduation Year: 2027</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
